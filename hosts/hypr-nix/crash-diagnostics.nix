@@ -166,4 +166,36 @@
   # Also cover a hang during the reboot itself — a shutdown that wedges
   # would otherwise still need the power button.
   systemd.settings.Manager.RebootWatchdogSec = "3min";
+
+  ####################################################################
+  # SSH — look inside a frozen screen from another machine
+  ####################################################################
+  # On 2026-11-24 the box froze ~80s after alt-tabbing out of Civ VII
+  # (NVIDIA offload) to Ghostty. The armed watchdog above did NOT reset it
+  # before the power button was held, which suggests the kernel was still
+  # alive and only the display/input path was wedged. If so, SSH from
+  # another machine still works, and `journalctl -k` / `dmesg` can be read
+  # live — the evidence that never reaches disk once the power is cut.
+  #
+  # Hardened for a laptop that joins untrusted Wi-Fi: keys only, no
+  # passwords, no root. With no key listed below, sshd accepts nobody.
+  services.openssh = {
+    enable = true;
+    openFirewall = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+      AllowUsers = [ "mps" ];
+    };
+  };
+
+  # Public keys are safe to commit (that is what "public" means). Paste the
+  # Mac's ~/.ssh/id_ed25519.pub here, then connect with `ssh mps@<lan-ip>`
+  # (find the IP with `ip -br addr` — it is DHCP-assigned, so not recorded).
+  # The key below is the one published at github.com/mpstaton.keys
+  # (fingerprint SHA256:qhiS5fW9Ie6e1wWRn769+YfskAxLL8p/1OPBgChTE8A).
+  users.users.mps.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJOUpfJlUJQmTTPtv6JH1RJ4c3PZKM+QDicKSwBeCUXQ"
+  ];
 }
