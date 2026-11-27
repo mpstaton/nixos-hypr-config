@@ -1,13 +1,13 @@
 ---
 title: "Migrate to the Dendritic Pattern"
-lede: "Today this config is filed by where each setting goes — system or home. The dendritic pattern files it by what each feature is, so Hyprland, gaming, or the dev toolchain each live in exactly one file, whole."
+lede: "Today this config is filed by where each setting goes — system or home. The dendritic pattern files it by what each feature is, so a daily core is always there and toolkits like media, design, or analysis are switched on only when the work calls for them — and updates only pay for what's switched on."
 date_created: 2026-10-01
-date_modified: 2026-10-01
+date_modified: 2026-11-22
 authors:
   - mps
 augmented_with:
   - Claude Code on Claude Opus 5.5
-semantic_version: 0.0.0.1
+semantic_version: 0.1.2.0
 status: Draft
 tags:
   - Plan
@@ -15,6 +15,7 @@ tags:
   - Nix-Flakes
   - Flake-Parts
   - Dendritic-Pattern
+  - Toolkits
   - Refactor
 ---
 
@@ -123,6 +124,152 @@ What it *does* buy right now:
 server, or a Mac under nix-darwin. That host's file is a different list of the
 same features, and anything that isn't shared simply isn't in its list.
 
+**Update 2026-11-22 — the real goal is toolkits, and that pays on one host
+too.** The aim isn't only tidier files; it's to stop every update from
+downloading and building things that aren't in use this week. Re-filing alone
+doesn't do that — a host that lists every feature updates exactly as slowly as
+today. What does it is the next section: a small always-on core, plus toolkits
+added to the host list only when the work needs them.
+
+## Core vs. toolkits
+
+Two kinds of feature module. The difference is only whether the host list
+includes them by default — they're written identically.
+
+### Core — always on, never switched
+
+The day-to-day setup. Switching setups to do ordinary work is the thing this
+plan is meant to avoid, so anything used daily is core, **even if it's
+heavy.** A toolkit is only worth having when its absence costs nothing most
+days.
+
+| Core module | What's in it (from today's config) |
+|---|---|
+| `base`, `hardware`, `sys76`, `crash-diagnostics` | boot, networking, audio, NVIDIA/PRIME, crash capture |
+| `hyprland` | Hyprland + portals, waybar, wofi, nwg-*, screenshot stack (hyprshot, satty, grim, slurp, swappy), cliphist, wpaperd, brightnessctl, pamixer, playerctl, jq, libnotify |
+| `plasma` | Plasma 6 + plasma-manager dark theme |
+| `terminals` | **Ghostty**, kitty, foot, alacritty, warp-terminal, (+ **Rex**, pending — see below) |
+| `shell` | fish (both halves), starship, atuin, zoxide, aliases |
+| `cli-tools` | git, gh, curl, wget, ripgrep, fd, fzf, bat, eza, yazi, lazygit, superfile, tmux, zellij, btop, htop, glow, tldr, stow, nvd, **pandoc, imagemagick**, **file, bc, python3** |
+| `editors` | neovim, helix, vscode, geany, unstable.claude-code |
+| `browsers-comms` | vivaldi (default), firefox, brave, zen, thunderbird, joplin |
+| `gaming` | **Steam**, Proton, the 32-bit stack, gamemode |
+| `user-mps` | the account and home-manager wiring |
+
+Notes on the two named explicitly:
+
+- **Steam stays.** It's the single heaviest closure in the config (the whole
+  32-bit graphics/audio stack), so it's the biggest update-time cost being
+  kept on purpose. That's fine — it's daily use. `gaming.nix` is already
+  written as one deletable module, so if that ever changes it's a one-line
+  removal.
+- **Ghostty stays.** Only the *package* is in Nix (today in
+  `configuration.nix`'s package list). Its config lives in the Stow repo
+  `~/nix-hypr-dotfiles` and is untouched by this plan.
+- **"Home" vs. "system" stops being the question.** Steam has to be a NixOS
+  option (it needs the FHS wrapper, udev rules, and 32-bit libs), and Ghostty
+  is a system package today — neither is in home-manager. Under this pattern
+  that doesn't matter: "always on" means *in the core list of the host file*,
+  whichever class the module uses.
+- **`file`, `bc`, `python3` are core on purpose.** Their absence fails
+  silently (see `dev-tools.nix` and commit `9f7fc04`), so they must not
+  disappear when a toolkit is switched off.
+
+### Rex (Superlogical) — wanted in core, waiting on Linux
+
+Asked for 2026-11-22: Rex, the terminal multiplexer from Superlogical, already
+in daily use on the Mac. It goes in `terminals` (core) once it can actually
+run here. As of 2026-11-22:
+
+- **No official Linux release.** Superlogical's public testing (announced
+  2026-10-05) is macOS-only. Their post says Linux servers and clients exist
+  "at varying stages of readiness" but "aren't part of testing yet," with no
+  date. Rex is free, but no open-source release has been announced.
+- **An unofficial Linux client exists:**
+  [rex-rune](https://github.com/shuv1337/rex-rune) (MIT, Rust, v0.10.1 from
+  2026-11-15, pre-1.0). It is client-only. It attaches to an existing Rex
+  server over a Unix socket, HTTPS/WSS or SSH, and never installs a server.
+  The repo ships a `flake.nix`, so it could be a flake input like `hunk`. It
+  is not affiliated with Superlogical.
+- **So today the only working setup is a client of the Mac.** rex-rune on
+  this machine would attach to the Rex server running on the Mac. It would
+  not be a standalone multiplexer here.
+
+Decision pending: wait for Superlogical's Linux build, or add rex-rune now as
+a Mac-attached client. Until then the `terminals` module has no Rex line.
+
+### Toolkits — switched on per task
+
+Each is one file, `modules/toolkits/<name>.nix`, publishing whichever classes
+it needs. Grouped by *the task*, not by the kind of software, so "I'm editing
+video this week" is one line to add.
+
+| Toolkit | Today's packages that move into it | Why opt-in |
+|---|---|---|
+| `media` | kdenlive, ffmpeg, switcheroo, curtail, (+ artcraft media app) | kdenlive pulls large KDE/MLT/codec closures |
+| `design` | inkscape, blender, fontforge, (+ artcraft design app) | blender is one of the biggest single packages in the config |
+| `analysis` | tesseract, ghostscript, surrealdb, surrealist, turso-cli, (+ artcraft analysis app) | rarely used together with the others; several are on `unstable` |
+| `office` | onlyoffice (docs, sheets, slides) | opened rarely, only for Office files people send; confirmed toolkit 2026-11-22 |
+| `dev-tools` | pnpm, uv, bun, deno, nodejs_24, jujutsu, hunk, meld, gitkraken | already its own file; `hunk` brings its own nixpkgs |
+| `containers` | docker service, lazydocker, podman-desktop | the docker daemon runs whenever it's installed |
+| `deploy` | railway, flyctl | small; separate only because it's a distinct task |
+
+These placements are a first proposal, to be confirmed one toolkit at a time
+in step 6. `pandoc` and `imagemagick` were confirmed daily-use on 2026-11-22
+and are core (`cli-tools`), not toolkit.
+
+### Switching a toolkit on or off
+
+```nix
+# modules/hosts/hypr-nix.nix
+modules = with m.nixos; [
+  # core — always
+  hypr-nix-hardware sys76 base unstable-overlay crash-diagnostics
+  hyprland plasma terminals shell cli-tools editors browsers-comms gaming
+  user-mps
+
+  # toolkits — add a line when the work needs it, delete it when done
+  dev-tools
+  # media
+  # design
+  # analysis
+  # office
+];
+```
+
+Turning one on is a rebuild like any other. Turning one off removes its
+packages from the next generation; the store paths stay until `nix.gc` (weekly,
+30 days) collects them, so switching back within a month is fast.
+
+**What this does and doesn't speed up.** It cuts what an update has to
+download and build, and the size of each `nvd diff` to read. It does not
+change `nix flake update` itself — every input in `flake.nix` is still locked
+and fetched. If a toolkit is the only user of an input (`hunk` today), that
+input could move to a toolkit later, but that's a separate, later step.
+
+### `artcraft` — parked
+
+Asked for 2026-11-22: the right artcraft app inside each of `media`, `design`,
+and `analysis`. **Parked** — not blocking the migration; the toolkits ship
+without it and it's added later (step 7).
+
+What's known:
+
+- **Not in nixpkgs** — checked 2026-11-22 against both the 26.05 pin and
+  `nixos-unstable` (no `artcraft` / `art-craft` attribute).
+- **Written in Rust.** So the likely routes are its own flake if upstream
+  ships one (add as an input, like `hunk` and `zen-browser`), otherwise a local
+  `rustPlatform.buildRustPackage` derivation, which needs a `cargoHash` that
+  changes on every upstream bump. Check for release binaries / an AppImage
+  too — wrapping one is less upkeep than building from source.
+
+Still needed when it's picked back up:
+
+- the upstream source (repo or download page) and which app(s) map to which
+  task;
+- whether the apps share one package (then one module, referenced from three
+  toolkits) or are separate binaries.
+
 ## Where the current config is split across files
 
 These are the features that live in both `hosts/` and `home/` today — the
@@ -156,10 +303,22 @@ modules/
   gaming.nix
   crash-diagnostics.nix
   shell.nix                # fish (both halves), starship, aliases
+  terminals.nix            # Ghostty, kitty, foot, alacritty, warp
   cli-tools.nix            # eza, zoxide, yazi, lazygit, atuin…
-  dev-tools.nix            # system + home halves
+  editors.nix
+  browsers-comms.nix
   user-mps.nix             # account + home-manager wiring
+  toolkits/
+    dev-tools.nix          # system + home halves
+    media.nix
+    design.nix
+    analysis.nix
+    office.nix
+    containers.nix
+    deploy.nix
 ```
+
+`gaming.nix` stays at the top level, not under `toolkits/`: it's core.
 
 Roughly 1,660 lines across 9 files today; expect a similar total across ~14
 files, each smaller and single-purpose.
@@ -198,7 +357,17 @@ embeds the git rev. `nvd` comparing package sets is the meaningful test.)
    `unstable-overlay` first because everything else depends on it, then
    `dev-tools`, `shell`, `hyprland`, `plasma`, `user-mps`. **Gate each with
    `nvd diff`.**
-6. **Update the README** layout section and write a changelog entry.
+6. **Carve out the toolkits**, one commit each: move packages from
+   `base`/`cli-tools` into `toolkits/<name>.nix` and list every toolkit in the
+   host file. **Gate: `nvd diff` clean** — with everything still listed, the
+   package set must be identical. Only then comment out the toolkits not in
+   use; that one commit is the only one that should change the `nvd diff`.
+7. **Add artcraft** to the toolkits once the open questions above are answered.
+8. **Update the README** layout section — including "how to switch a toolkit
+   on" — and write a changelog entry.
+
+**Timing.** Every gated step needs a `nix build`, and steps 4 and 6 a live
+switch. Pick a time when no long-running work is open in another session.
 
 Every step is reversible with `git revert` and, if switched, the systemd-boot
 menu.
@@ -231,3 +400,10 @@ menu.
   The dendritic `hyprland.nix` could own those via home-manager, at the cost of
   a rebuild per tweak. Default: leave them alone.
 - **Granularity of `cli-tools`.** One module, or one per tool? Start coarse.
+- **Toolkit placement.** The table above is a proposal. Confirm each row when
+  its commit lands. Settled 2026-11-22: `pandoc` and `imagemagick` are core;
+  `onlyoffice` is its own `office` toolkit.
+- **Rex.** Wait for the official Linux build, or add the unofficial rex-rune
+  client now to attach to the Mac's server? See the Rex section.
+- **artcraft (parked).** Source, packaging route, and app-to-toolkit mapping —
+  see the artcraft section.
