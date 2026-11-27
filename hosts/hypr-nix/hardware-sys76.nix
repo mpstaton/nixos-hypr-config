@@ -20,9 +20,24 @@
 #                 cat /sys/class/dmi/id/{sys_vendor,product_name,product_version}
 ####################################################################
 
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 {
+  ####################################################################
+  # Kernel — its own update layer
+  ####################################################################
+  # Taken from the `nixpkgs-kernel` flake input, not root `nixpkgs`, so the
+  # kernel (and the NVIDIA driver below, which is built against
+  # config.boot.kernelPackages) only moves on `nix flake update
+  # nixpkgs-kernel`. linuxPackages is the same LTS kernel NixOS uses by
+  # default; only where it comes from changes.
+  boot.kernelPackages = (import inputs.nixpkgs-kernel {
+    system = pkgs.stdenv.hostPlatform.system;
+    # A separate nixpkgs import has its own config; the NVIDIA driver is
+    # unfree, so this has to be restated here.
+    config.allowUnfree = true;
+  }).linuxPackages;
+
   ####################################################################
   # System76 vendor support
   ####################################################################

@@ -123,6 +123,16 @@
     # watchdog. Panicking on them would trade a survivable stall for a
     # guaranteed reboot, which is a bad deal.
     # "kernel.softlockup_panic" = 0;
+
+    # Full magic SysRq (the NixOS default, 16, allows only "sync"). Two uses
+    # after a freeze, before reaching for the power button:
+    #   - Alt+SysRq+R-E-I-S-U-B (slowly) reboots cleanly: syncs and
+    #     unmounts the disks, so no "Dirty bit is set" on the next boot.
+    #   - If the keys do nothing at all, the kernel itself is dead. If they
+    #     work, it was only the display/input path that hung — which is
+    #     the distinction the 2026-11-24 freeze could not make.
+    # Only usable from the physical keyboard, so it adds no remote exposure.
+    "kernel.sysrq" = 1;
   };
 
   ####################################################################

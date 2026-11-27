@@ -9,6 +9,15 @@
     # backport bump, not a version upgrade.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    # The same branch, locked separately, used ONLY for boot.kernelPackages
+    # (hardware-sys76.nix). The NVIDIA driver is built against
+    # config.boot.kernelPackages, so it moves with this input too. This makes
+    # the kernel its own update layer: `nix flake update nixpkgs-kernel`
+    # changes the kernel + NVIDIA modules and nothing else, while
+    # `nix flake update nixpkgs` no longer touches the kernel at all. See
+    # context-v/reminders/Update-in-Layers-Never-All-at-Once.md.
+    nixpkgs-kernel.url = "github:NixOS/nixpkgs/nixos-26.05";
+
     # The rolling channel, deliberately NOT this system's base. It is reachable
     # only as `pkgs.unstable.*`, through the overlay in configuration.nix, so
     # individual fast-moving user-space tools can run ahead of stable while the
