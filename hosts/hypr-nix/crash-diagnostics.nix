@@ -56,6 +56,20 @@
 
 { config, lib, pkgs, ... }:
 
+let
+  # Copies every non-empty /sys/class/drm/card*/error to /var/lib/gpu-hangs.
+  gpuErrorSave = pkgs.writeShellScript "gpu-error-save" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep pkgs.zstd ]}
+    mkdir -p /var/lib/gpu-hangs
+    for f in /sys/class/drm/card*/error; do
+      [ -r "$f" ] || continue
+      if head -c 64 "$f" | grep -q "No error state collected"; then continue; fi
+      card=$(basename "$(dirname "$f")")
+      out="/var/lib/gpu-hangs/$(date +%Y-%m-%d_%H%M%S)_$card.error.zst"
+      zstd -q -o "$out" "$f" && echo "saved $out"
+    done
+  '';
+in
 {
   ####################################################################
   # Hard lockup detector
@@ -166,6 +180,52 @@
   # Also cover a hang during the reboot itself — a shutdown that wedges
   # would otherwise still need the power button.
   systemd.settings.Manager.RebootWatchdogSec = "3min";
+
+  ####################################################################
+  # GPU error-state capture — save the i915 hang dump automatically
+  ####################################################################
+  # When the iGPU hangs, i915 writes a detailed dump (which engine, which
+  # batch, which process) to /sys/class/drm/cardN/error. That file lives in
+  # RAM only: it is gone after a reboot, so a boot-time script is too late.
+  # On 2026-11-28 (16:54) it was lost exactly that way.
+  #
+  # Two triggers, so one of them catches it:
+  #   1. udev: i915 emits a "change" uevent with ERROR=1 when it captures
+  #      an error state. We copy the file the moment that fires.
+  #   2. shutdown: a short power-button press is a clean poweroff, so
+  #      ExecStop copies whatever is still there on the way down.
+  # A file reading "No error state collected" means there was nothing to
+  # save, and it is skipped. Dumps land in /var/lib/gpu-hangs/.
+  # Caveat: trigger 1 is untested until the next real hang (it can't be
+  # safely provoked); trigger 2 is the backstop.
+  systemd.services.gpu-error-save = {
+    description = "Copy current i915 GPU error state, if any";
+    serviceConfig = {
+      Type = "oneshot";
+      StateDirectory = "gpu-hangs";
+      ExecStart = gpuErrorSave;
+    };
+  };
+
+  # Backstop at shutdown. Runs the script directly in ExecStop: starting a
+  # new unit mid-shutdown is refused ("transaction is destructive").
+  # Ordered after local-fs so it stops before /var is unmounted.
+  systemd.services.gpu-error-save-on-shutdown = {
+    description = "Save i915 GPU error state at shutdown";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      StateDirectory = "gpu-hangs";
+      ExecStart = "${pkgs.coreutils}/bin/true";
+      ExecStop = gpuErrorSave;
+    };
+  };
+
+  services.udev.extraRules = ''
+    ACTION=="change", SUBSYSTEM=="drm", ENV{ERROR}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="gpu-error-save.service"
+  '';
 
   ####################################################################
   # SSH — look inside a frozen screen from another machine
