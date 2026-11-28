@@ -25,6 +25,11 @@
     # means games need `nvidia-offload %command%` in their launch options) is
     # documented in prose there, not configured.
     ./gaming.nix
+
+    # Unstable update groups — each on its own nixos-unstable input, so one
+    # group updates without moving the rest. Only `dbs` exists so far; see
+    # context-v/plans/Split-Unstable-into-Update-Groups.md for the others.
+    ./unstable/dbs.nix
   ];
 
   ####################################################################
@@ -419,24 +424,16 @@
     unstable.flyctl # Fly.io CLI  (you wrote "flytl"). 0.4.52 -> 0.4.108 —
                     # 56 releases. A deploy CLI skewed this far behind its
                     # own server API is asking for a confusing failure.
+    doppler         # Doppler secrets CLI — kay-os (lossless-monorepo) reads
+                    # its secrets through `doppler run` / `doppler secrets get`
+                    # and ships no dev shell of its own.
     glow            # markdown pager
     git-lfs
     pandoc
-    # MAJOR, taken deliberately: surrealdb 2.6.1 -> 3.0.0.
-    #
-    # Checked before agreeing to it (2026-10-01): there is NO local SurrealDB
-    # data on this machine — no ~/.surrealdb, no *.surql, no surreal systemd
-    # unit, no surreal container — so the storage-format migration that makes
-    # a database major scary has nothing here to migrate.
-    #
-    # And `surrealist` below is ALREADY 3.6.1 on both channels, so the stable
-    # 2.6.1 server was the mismatched half. This bump aligns them rather than
-    # splitting them.
-    unstable.surrealdb
+    # surrealdb + turso-cli: see ./unstable/dbs.nix (own update group).
     surrealist      # SurrealDB GUI / query explorer
     tldr
     tmux
-    unstable.turso-cli # Turso CLI (`turso`). 1.0.26 -> 1.0.32
     zellij          # terminal multiplexer
     unstable.atuin  # shell history (needs shell init to fully work).
                     # 18.15.2 -> 18.21.0

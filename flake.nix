@@ -31,6 +31,14 @@
     # not a blanket redirect.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # The same rolling branch, locked separately, for the database tools only
+    # (hosts/hypr-nix/unstable/dbs.nix). First of the update groups planned in
+    # context-v/plans/Split-Unstable-into-Update-Groups.md: bumping it moves
+    # surrealdb + turso-cli and nothing else. Locked on 2026-11-27 to 1c89083,
+    # the last rev whose surrealdb 3.0.0 builds — at 2786a2a it fails on
+    # libzstd and isn't in the binary cache.
+    nixpkgs-dbs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
