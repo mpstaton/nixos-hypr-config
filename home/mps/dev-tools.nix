@@ -30,7 +30,7 @@
     # more to remember; reach for it when a search is a question rather than a
     # pattern.
     ripgrep
-    unstable.ugrep # 7.5.0 -> 7.8.5
+    # ugrep: hosts/hypr-nix/unstable/terminal-tools.nix (unstable group)
 
     # ---- JS runtimes the sites' own scripts invoke ---------------------
     #
@@ -47,8 +47,7 @@
     # Both from unstable: these two are load-bearing for the sites' own build
     # scripts (see above), which is exactly where a stale runtime shows up as
     # a confusing build error rather than as a version complaint.
-    unstable.bun   # 1.3.13 -> 1.4.2
-    unstable.deno  # 2.8.3 -> 2.9.7
+    # bun, deno: hosts/hypr-nix/unstable/js-chain.nix (unstable group)
 
     # ---- Process and port inspection -----------------------------------
     #
@@ -75,10 +74,7 @@
     unixtools.xxd # hexdump for when a file is "corrupted" or has a BOM
     file     # what IS this thing
     entr     # rerun a command when files change
-    # From the unstable overlay (configuration.nix). useGlobalPkgs means
-    # home-manager shares the system pkgs, so `unstable.*` resolves here too.
-    unstable.just # task runner; a Justfile beats a pile of shell scripts.
-                  # 1.51.0 -> 1.58.0
+    # just: hosts/hypr-nix/unstable/terminal-tools.nix (unstable group)
   ];
 
   # direnv HAS to be installed permanently rather than shipped inside a

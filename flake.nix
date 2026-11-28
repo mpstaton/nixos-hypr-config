@@ -18,18 +18,16 @@
     # context-v/reminders/Update-in-Layers-Never-All-at-Once.md.
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/nixos-26.05";
 
-    # The rolling channel, deliberately NOT this system's base. It is reachable
-    # only as `pkgs.unstable.*`, through the overlay in configuration.nix, so
-    # individual fast-moving user-space tools can run ahead of stable while the
-    # kernel, the NVIDIA driver, and the 32-bit gaming stack stay on tested
-    # 26.05 — the three things whose breakage costs a boot rather than a retry.
-    #
-    # Cost of each package taken from here: unstable's glibc is not 26.05's, so
-    # an overlaid package drags its own slice of unstable's closure. Nix handles
-    # that correctly; it is disk and download, not breakage. Which is why the
-    # cherry-picks are a short list of things whose version actually matters,
-    # not a blanket redirect.
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # nixos-unstable, one input per update group (hosts/hypr-nix/unstable/).
+    # All track the same branch, each locked separately, so
+    # `nix flake update nixpkgs-js` moves bun/deno/pnpm and nothing else.
+    # Keep them on one rev per update round so they share one unstable base
+    # (glibc etc.). See context-v/plans/Split-Unstable-into-Update-Groups.md.
+    nixpkgs-agents.url   = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-terminal.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-js.url       = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-python.url   = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-cloud.url    = "github:NixOS/nixpkgs/nixos-unstable";
 
     # The same rolling branch, locked separately, for the database tools only
     # (hosts/hypr-nix/unstable/dbs.nix). First of the update groups planned in

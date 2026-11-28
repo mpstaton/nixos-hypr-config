@@ -8,7 +8,7 @@ authors:
 augmented_with:
   - Claude Code on Claude Opus 5.5
 semantic_version: 0.0.1.0
-status: Draft
+status: Implemented
 tags:
   - Plan
   - NixOS
@@ -51,6 +51,13 @@ switched and committed.**
   `hosts/hypr-nix/unstable/dbs.nix` was created. It carries a
   `surrealdbZstdFix` switch, off by default: try the next `nixpkgs-dbs` bump
   without it, and turn it on only if the libzstd error comes back.
+
+- **All groups landed, 2026-11-28.** agent-harnesses, terminal-tools,
+  js-chain, python-chain and cloud-clis now have their own inputs, all
+  locked to 2786a2a. The `pkgs.unstable` overlay and the `nixpkgs-unstable`
+  input are gone. Gate: `nvd diff` showed no version or selection changes
+  (closure 3048 → 3048). `just` (missed by the table below) went to
+  terminal-tools. doppler stays on stable for now.
 
 ## The groups
 
