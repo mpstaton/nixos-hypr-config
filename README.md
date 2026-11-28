@@ -353,6 +353,13 @@ reboot
 
 ## Keeping it up to date
 
+**The bias here is to stay on the latest.** Falling behind is how the
+previous machine rotted. When an update breaks, fix it and keep going.
+Don't pin back and wait. See `CLAUDE.md`. What keeps that safe is updating
+in layers, one input per rebuild
+(`context-v/reminders/Update-in-Layers-Never-All-at-Once.md`). Where that
+file and the two-step version below disagree, that file wins.
+
 Update in **two steps**, not with a bare `nix flake update`. Bumping every
 input at once crashed this machine right after the build on 2026-10-09. The
 cause was never found, and with everything bumped together there was no way to
