@@ -38,6 +38,21 @@
   # rollback-able generation instead of an in-place mutation.
   boot.loader.systemd-boot.configurationLimit = 15;
 
+  # Intel iGPU (Raptor Lake, i915) — Panel Self Refresh OFF.
+  #
+  # 2026-11-28: the iGPU's GuC died ("GUC: Crash dump notification" ->
+  # "GPU HANG: ecode 12:0:00000000" -> "Resetting chip for dead GuC") and the
+  # reset aborted Hyprland mid-frame (hyprlandCrashReport2525.txt; the Nov 3
+  # report has the identical stack). The earlier hard freeze that night left
+  # no record at all, likely the same hang going further.
+  #
+  # PSR is the most common trigger for these i915 hangs on laptop panels, and
+  # this is the smallest, most reversible first step. Cost: slightly higher
+  # idle power draw. If hangs continue, the next step is moving the iGPU to the
+  # `xe` driver (i915.force_probe=!a788 xe.force_probe=a788). Lists merge, so
+  # this sits alongside nmi_watchdog=1 from ./crash-diagnostics.nix.
+  boot.kernelParams = [ "i915.enable_psr=0" ];
+
   ####################################################################
   # Networking
   ####################################################################
