@@ -78,7 +78,23 @@
   # idle power draw. If hangs continue, the next step is moving the iGPU to the
   # `xe` driver (i915.force_probe=!a788 xe.force_probe=a788). Lists merge, so
   # this sits alongside nmi_watchdog=1 from ./crash-diagnostics.nix.
-  boot.kernelParams = [ "i915.enable_psr=0" ];
+  #
+  # GuC submission OFF (i915.enable_guc=2: load HuC, schedule with execlists).
+  #
+  # 2026-11-28 16:54 and 23:07: the same dead-GuC hang twice more with PSR
+  # already off, both while Civ7 ran on the NVIDIA card. Hyprland runs on the
+  # iGPU, and every offloaded frame is copied through it, so a GuC reset
+  # takes the whole session down (Hyprland aborts in
+  # CGLFramebuffer::internalAlloc). It isn't load-related: a fresh, tiny
+  # game hit it too.
+  #
+  # i915 turns GuC submission on by default for Raptor Lake-S (this chip,
+  # 8086:a788) but leaves its near-twin Alder Lake-S on execlists with HuC
+  # only. enable_guc=2 puts this chip on that execlist path, so a GuC crash
+  # can't take the desktop down. HuC still loads, so video decode is
+  # unaffected. To undo: drop the parameter. If hangs continue anyway, the
+  # xe driver above is next.
+  boot.kernelParams = [ "i915.enable_psr=0" "i915.enable_guc=2" ];
 
   ####################################################################
   # Networking
