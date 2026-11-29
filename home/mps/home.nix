@@ -5,6 +5,8 @@
     # CLI tooling for the lossless-monorepo work — see the file for why these
     # four and not the dozen the monorepo flake used to list.
     ./dev-tools.nix
+    # hyprsunset schedule + the `bedtime` command (waybar: custom/bedtime)
+    ./bedtime.nix
   ];
 
   home.username = "mps";
@@ -54,22 +56,6 @@
   # hyprlock replaces swaylock (in the Hypr ecosystem, GPU-accelerated,
   # no dependency on a Garuda-provided wallpaper path).
   programs.hyprlock.enable = true;
-
-  ####################################################################
-  # hyprsunset — bedtime mode. Warms the screen (less blue light) in steps
-  # through the evening and returns to normal in the morning. It applies
-  # the profile for the current time on login, so a late login still
-  # comes up warm. Override any time with the `bedtime` command below.
-  ####################################################################
-  services.hyprsunset = {
-    enable = true;
-    settings.profile = [
-      { time = "7:00";  identity = true; }        # daytime: untouched
-      { time = "20:00"; temperature = 4500; }     # evening: a little warm
-      { time = "22:00"; temperature = 3400; }     # late: clearly warm
-      { time = "0:00";  temperature = 2600; gamma = 0.9; } # bedtime: amber, dimmer
-    ];
-  };
 
   ####################################################################
   # mako — ported from garuda-hyprland-config/dotconfig/mako/config
@@ -166,20 +152,6 @@
   #   ln -sfn ~/code/garuda-hyprland-config/dotconfig/helix ~/.config/helix
   ####################################################################
   home.packages = with pkgs; [
-    # bedtime: manual override for hyprsunset (see services.hyprsunset).
-    #   bedtime on      amber now (2600K)
-    #   bedtime off     normal colors (e.g. color-sensitive work, a game)
-    #   bedtime auto    back to the time-of-day schedule
-    #   bedtime 3800    any color temperature in Kelvin
-    (writeShellScriptBin "bedtime" ''
-      case "''${1:-on}" in
-        on)   hyprctl hyprsunset temperature 2600 && hyprctl hyprsunset gamma 90 ;;
-        off)  hyprctl hyprsunset identity && hyprctl hyprsunset gamma 100 ;;
-        auto) systemctl --user restart hyprsunset.service ;;
-        *[!0-9]*) echo "usage: bedtime [on|off|auto|<kelvin>]" >&2; exit 1 ;;
-        *)    hyprctl hyprsunset temperature "$1" ;;
-      esac
-    '')
     neovim
     helix
     # ripgrep moved to dev-tools.nix, next to ugrep
