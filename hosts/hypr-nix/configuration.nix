@@ -52,6 +52,19 @@
   # rollback-able generation instead of an in-place mutation.
   boot.loader.systemd-boot.configurationLimit = 15;
 
+  # Memtest86+ as a systemd-boot menu entry — no USB stick needed.
+  #
+  # 2026-11-28 18:15: kernel oops in i915_gem_do_execbuffer+0x194. The
+  # code bytes in the oops read `b9 09 00 00 10` (mov $0x10000009,%ecx);
+  # the same instruction in i915.ko on disk is `b9 09 00 00 00`
+  # (mov $0x9,%ecx). One bit flipped in read-only kernel text sitting in
+  # RAM, which turned a 72-byte memset into a 2 GiB one that ran off the
+  # end of the kernel stack. Four minutes earlier rustc took a GPF inside
+  # libLLVM under the same load. That is hardware (RAM, or the
+  # i9-14900HX's memory path), not a software regression. Run this
+  # entry overnight to separate DIMM from CPU.
+  boot.loader.systemd-boot.memtest86.enable = true;
+
   # Intel iGPU (Raptor Lake, i915) — Panel Self Refresh OFF.
   #
   # 2026-11-28: the iGPU's GuC died ("GUC: Crash dump notification" ->
