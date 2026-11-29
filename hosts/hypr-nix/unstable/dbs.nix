@@ -14,29 +14,57 @@ let
     config.allowUnfree = true;
   };
 
-  # OFF unless needed. At nixos-unstable 2786a2a (2026-11-21) surrealdb 3.0.0
-  # fails to build: the vendored zstd-sys crate probes pkg-config for
-  # libzstd, and zstd isn't in the derivation's inputs ("The system library
-  # `libzstd` required by crate `zstd-sys` was not found"). Hydra hadn't
-  # cached it either, so the rebuild tried — and failed — to compile it here.
+  # surrealdb 4.0.1 from upstream's official release binary, because nixpkgs
+  # is stuck at 3.0.0 (unstable and master both, checked 2026-11-28) while
+  # upstream is at v4.0.1. Owner's bias is to stay on the latest (CLAUDE.md).
   #
-  # When bumping nixpkgs-dbs: try with this false first. If the libzstd error
-  # comes back, set it true. It is off by default because a patched
-  # derivation is never in the binary cache: with it on, every update
-  # compiles surrealdb locally (a long Rust build) even after upstream fixes
-  # the package. Turn it back off once a bump builds without it.
-  surrealdbZstdFix = false;
-
-  surrealdb =
-    if surrealdbZstdFix
-    then dbs.surrealdb.overrideAttrs (old: {
-      buildInputs = (old.buildInputs or [ ]) ++ [ dbs.zstd ];
-    })
-    else dbs.surrealdb;
+  # Why the prebuilt binary, not a source override: building 4.0.1 from source
+  # was tried first (2026-11-28). v4 removed RocksDB, so the nixpkgs recipe's
+  # feature list breaks, and nixpkgs' cargo hook forces system copies of
+  # zstd, aws-lc and a _rjem_-prefixed jemalloc. With all of those fixed, it
+  # compiled ~690 crates, then rustc 1.99.1 crashed inside LLVM
+  # (LoopSimplifyPass, general protection fault) on the final `surreal`
+  # binary. The official binary is the build upstream ships and tests,
+  # downloads in seconds, and needs only glibc + libgcc.
+  #
+  # Drop this once nixpkgs ships >= 4.0.1:
+  #   nix eval --raw github:NixOS/nixpkgs/nixos-unstable#surrealdb.version
+  # To bump: change version, then
+  #   nix store prefetch-file https://github.com/surrealdb/surrealdb/releases/download/v<ver>/surreal-v<ver>.linux-amd64.tgz
+  #
+  # v4 notes: SurrealKV is the on-disk engine (RocksDB removed). No local
+  # SurrealDB data on this machine (checked 2026-11-28), so nothing to
+  # migrate. A project pins the JS SDK `surrealdb ^2.0.4`; check it against a
+  # 4.x server before pointing it at one.
+  surrealdb = dbs.stdenv.mkDerivation (finalAttrs: {
+    pname = "surrealdb";
+    version = "4.0.1";
+    src = dbs.fetchurl {
+      url = "https://github.com/surrealdb/surrealdb/releases/download/v${finalAttrs.version}/surreal-v${finalAttrs.version}.linux-amd64.tgz";
+      hash = "sha256-nZ0mMTvz8a7/0Gbe+Uk5MseQU/ybyo8bOfg9UR9lV30=";
+    };
+    sourceRoot = ".";
+    nativeBuildInputs = [ dbs.autoPatchelfHook ];
+    buildInputs = [ dbs.stdenv.cc.cc.lib ];
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 surreal $out/bin/surreal
+      runHook postInstall
+    '';
+    meta = {
+      description = "SurrealDB (official upstream release binary)";
+      homepage = "https://surrealdb.com/";
+      license = dbs.lib.licenses.bsl11;
+      mainProgram = "surreal";
+      platforms = [ "x86_64-linux" ];
+      sourceProvenance = [ dbs.lib.sourceTypes.binaryNativeCode ];
+    };
+  });
 in
 {
   environment.systemPackages = [
-    # MAJOR, taken deliberately: surrealdb 2.6.1 -> 3.0.0.
+    # MAJOR, taken deliberately: surrealdb 3.0.0 -> 4.0.1 (2026-11-28; see the
+    # override above). Earlier: 2.6.1 -> 3.0.0.
     #
     # Checked before agreeing to it (2026-10-01): there is NO local SurrealDB
     # data on this machine — no ~/.surrealdb, no *.surql, no surreal systemd
