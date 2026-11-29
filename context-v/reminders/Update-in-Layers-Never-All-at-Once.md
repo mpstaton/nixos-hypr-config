@@ -2,7 +2,7 @@
 title: "Update in Layers, Never All at Once"
 lede: "Updates on this machine go one layer at a time, firmware, kernel, system, packages, apps, so no single update takes hours or fails with everything changed at once. Bumping root nixpkgs is not a kernel update. It rebuilds the whole system."
 date_created: 2026-11-27
-date_modified: 2026-11-27
+date_modified: 2026-11-28
 authors:
   - mps
 augmented_with:
@@ -28,8 +28,13 @@ before starting the next:
 2. **Kernel**: kernel, NVIDIA driver, microcode. `nixos-rebuild boot`, then
    reboot.
 3. **System**: root `nixpkgs` (systemd, glibc, everything else from stable).
-4. **Packages**: `nixpkgs-unstable` overlay (`pkgs.unstable.*`).
-5. **Apps**: `zen-browser`, `hunk`, `home-manager`.
+4. **Browsers**: `nixpkgs-browsers` (brave, firefox, vivaldi; 26.05 locked
+   separately, `hosts/hypr-nix/applications/browsers.nix`). Since 2026-11-28.
+5. **home-manager**.
+6. **Unstable groups**: one `nixpkgs-<group>` input per rebuild
+   (`hosts/hypr-nix/unstable/`), every group on the same rev within a round.
+   Replaced the single `nixpkgs-unstable` overlay on 2026-11-28.
+7. **Apps with their own flakes**: `zen-browser`, `hunk`, `disko`.
 
 Each step should be small enough to finish in one sitting. If one fails, the
 cause is that layer and nothing else.

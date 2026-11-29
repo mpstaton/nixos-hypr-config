@@ -18,6 +18,11 @@
     # context-v/reminders/Update-in-Layers-Never-All-at-Once.md.
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    # Browsers (hosts/hypr-nix/applications/browsers.nix): the 26.05 branch
+    # again, locked separately, so `nix flake update nixpkgs-browsers` moves
+    # brave/firefox/vivaldi and nothing else.
+    nixpkgs-browsers.url = "github:NixOS/nixpkgs/nixos-26.05";
+
     # nixos-unstable, one input per update group (hosts/hypr-nix/unstable/).
     # All track the same branch, each locked separately, so
     # `nix flake update nixpkgs-js` moves bun/deno/pnpm and nothing else.

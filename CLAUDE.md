@@ -22,8 +22,13 @@ the job is to fix it and keep going, not to pin back and wait:
 Being current is the goal. **Layers** are how to get there safely. Update
 one layer per rebuild, in the order in
 `context-v/reminders/Update-in-Layers-Never-All-at-Once.md`:
-kernel → system (root nixpkgs) → home-manager → unstable groups, one at a
-time, all on the same rev → apps (zen-browser, hunk, disko).
+kernel → system (root nixpkgs) → browsers (`nixpkgs-browsers`) →
+home-manager → unstable groups, one at a time, all on the same rev → apps
+with their own flakes (zen-browser, hunk, disko).
+
+A layer is a **flake input**, not a package list. Moving a package between
+`environment.systemPackages` and `home.packages` doesn't change when it
+updates. Giving it its own input does.
 
 - **Never run a bare `nix flake update`.** It moves every input at once.
   Name the input: `nix flake update nixpkgs-kernel`.
@@ -36,6 +41,8 @@ time, all on the same rev → apps (zen-browser, hunk, disko).
 
 ## Other things to know
 
+- Browsers live in `hosts/hypr-nix/applications/browsers.nix` on
+  `nixpkgs-browsers` (26.05, locked separately).
 - Unstable tools live in update groups under `hosts/hypr-nix/unstable/`,
   each on its own `nixpkgs-<group>` input. See
   `context-v/plans/Split-Unstable-into-Update-Groups.md`.

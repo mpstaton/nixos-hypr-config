@@ -154,6 +154,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-browsers": {
+      "locked": {
+        "lastModified": 1795745122,
+        "narHash": "sha256-Gja9/QSid9d+cZFxkfouWo1V75Sm04sSFXQ9ZpwERXs=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-cloud": {
       "locked": {
         "lastModified": 1795761588,
@@ -311,6 +327,7 @@
         "hunk": "hunk",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-agents": "nixpkgs-agents",
+        "nixpkgs-browsers": "nixpkgs-browsers",
         "nixpkgs-cloud": "nixpkgs-cloud",
         "nixpkgs-dbs": "nixpkgs-dbs",
         "nixpkgs-js": "nixpkgs-js",

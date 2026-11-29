@@ -36,6 +36,9 @@
     ./unstable/python-chain.nix
     ./unstable/cloud-clis.nix
     ./unstable/dbs.nix
+
+    # Applications on their own update schedule (own flake input each).
+    ./applications/browsers.nix
   ];
 
   ####################################################################
@@ -363,7 +366,6 @@
                     # `find ... -exec file {} \; | grep -v text` silently yields
                     # nothing when file is missing, which reads as "no binary
                     # files here" rather than as a failure.
-    brave           # Brave browser
     kdePackages.kdenlive   # KDE video editor
     switcheroo      # image converter / resizer GUI
     resources       # modern system monitor GUI
@@ -445,8 +447,7 @@
     # — garuda-welcome, snapper-tools, calamares, garuda-*-manager — are
     # dropped: NixOS generations/rollback replace snapper's job here, and
     # the rest have no NixOS equivalent).
-    firefox
-    vivaldi # default browser — set via xdg.mimeApps in home.nix
+    # firefox, vivaldi, brave, zen: ./applications/browsers.nix
     thunderbird
     geany
     gitkraken # replaces github-desktop (not packaged); swap freely
@@ -459,9 +460,6 @@
 
     btop
     htop
-  ] ++ [
-    # Zen Browser comes from a flake input, not nixpkgs — see flake.nix
-    inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   # Default $EDITOR (both neovim and helix are installed via home.nix;
