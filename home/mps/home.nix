@@ -7,6 +7,10 @@
     ./dev-tools.nix
     # hyprsunset schedule + the `bedtime` command (waybar: custom/bedtime)
     ./bedtime.nix
+    # keyboard backlight + the `kbdlight` command (waybar: custom/kbdlight)
+    ./kbdlight.nix
+    # the dropdown with both sliders, opened from either waybar module
+    ./nightlights.nix
   ];
 
   home.username = "mps";
@@ -33,8 +37,8 @@
         }
         {
           timeout = 150;
-          on-timeout = "brightnessctl -sd rgb:kbd_backlight set 0";
-          on-resume = "brightnessctl -rd rgb:kbd_backlight";
+          on-timeout = "brightnessctl -sd system76_acpi::kbd_backlight set 0";
+          on-resume = "brightnessctl -rd system76_acpi::kbd_backlight";
         }
         {
           timeout = 900; # 15 min — home desktop, don't nag for the password

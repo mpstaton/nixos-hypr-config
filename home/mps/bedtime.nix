@@ -12,7 +12,7 @@
 #   bedtime auto        back to the schedule
 #   bedtime 3800        any color temperature in Kelvin
 #   bedtime warmer      250K warmer; `cooler` is 250K cooler
-#   bedtime cycle       auto -> on -> off -> auto (waybar left-click)
+#   bedtime cycle       auto -> on -> off -> auto (waybar right-click)
 #
 # hyprsunset can't report whether it's in identity (normal) mode: after
 # `identity` it still reports the last temperature. So `bedtime` keeps its
@@ -70,9 +70,9 @@ let
           fi ;;
         *)
           text=" ''${m}K"; class=manual
-          tip="Manual: ''${m}K (right-click to return to the schedule)" ;;
+          tip="Manual: ''${m}K (Schedule button in the sliders returns to it)" ;;
       esac
-      tip="$tip\nClick: auto → on → off  ·  Right-click: schedule\nScroll: warmer / cooler"
+      tip="$tip\nClick: sliders  ·  Right-click: auto → on → off\nScroll: warmer / cooler"
       printf '{"text":"%s","class":"%s","alt":"%s","tooltip":"%s"}\n' \
         "$text" "$class" "$m" "$tip"
     }
