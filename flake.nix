@@ -72,6 +72,15 @@
     # following our nixpkgs (its bun2nix build wants its own pin), which just
     # means a second nixpkgs entry in flake.lock — harmless.
     hunk.url = "github:modem-dev/hunk";
+
+    # Rex (Superlogical's terminal multiplexer) — prebuilt release binary plus
+    # NixOS/home-manager modules, published by Superlogical. Preview channel:
+    # there is no stable release yet. Its own update layer:
+    # `nix flake update rex`. Used by lossless-vps (home/mps/server.nix) only.
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { self, nixpkgs, home-manager, disko, ... }@inputs:
@@ -101,6 +110,24 @@
             # Make the plasma-manager module available inside home.nix.
             home-manager.sharedModules = [ inputs.plasma-manager.homeModules.plasma-manager ];
             home-manager.users.mps = import ./home/mps/home.nix;
+            home-manager.extraSpecialArgs = { inherit inputs; };
+          }
+        ];
+      };
+
+      # Headless dev box on Hostinger, reached over Tailscale only. Shares the
+      # unstable update groups and the shell/dev-tools half of the home config
+      # with hypr-nix; none of the desktop. See hosts/lossless-vps/.
+      nixosConfigurations.lossless-vps = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [
+          ./hosts/lossless-vps/configuration.nix
+
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.users.mps = import ./home/mps/server.nix;
             home-manager.extraSpecialArgs = { inherit inputs; };
           }
         ];
