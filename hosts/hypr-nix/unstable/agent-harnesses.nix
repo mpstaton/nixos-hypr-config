@@ -17,5 +17,7 @@ in
     # 2.1.223 -> 2.1.285 when first overlaid. Ships several times a week, the
     # clearest case for running ahead of stable.
     u.claude-code
+    # OpenAI's Codex CLI. On headless hosts sign in with `codex login --device-auth`.
+    u.codex
   ];
 }
