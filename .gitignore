@@ -5,3 +5,6 @@ result-*
 # Editor / OS cruft
 *.swp
 .direnv/
+
+# REPL history (surreal sql, etc.)
+history.txt
